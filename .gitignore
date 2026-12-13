@@ -1,0 +1,9 @@
+*.img
+*.ext4
+*.zip
+*.log
+*.pem
+*.key
+rootfs/
+build/
+dist/

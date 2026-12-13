@@ -1,0 +1,6 @@
+id=apatch_native
+name=APatch-Native
+version=0.1.0-dev.1
+versionCode=1
+author=Luis
+description=Native Linux containers on Android using namespaces, pivot_root and real systemd. No UML, virtualization or chroot.
