@@ -11,11 +11,15 @@ func reconcileNetwork() error {
 		return err
 	}
 
+	return reconcileUplink(u)
+}
+
+func reconcileUplink(u Uplink) error {
 	if !validUplink.MatchString(u.Interface) {
 		return fmt.Errorf("unsupported uplink: %s", u.Interface)
 	}
 
-	if err := reconcileFirewall(u, false); err != nil {
+	if err := blockForwarding(); err != nil {
 		return err
 	}
 
@@ -57,6 +61,12 @@ func reconcileNetwork() error {
 		fmt.Println("Forwarding verified:", iface)
 	}
 
+	if err := checkNetworkPolicy(); err != nil {
+		return err
+	}
+	if err := reconcileFirewall(u, false); err != nil {
+		return err
+	}
 	fmt.Println("APN_NETWORK_RECONCILED")
 	return nil
 }

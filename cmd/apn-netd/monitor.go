@@ -48,13 +48,27 @@ func checkNetworkPolicy() error {
 		return err
 	}
 
-	if strings.Contains(out, "TRANSPORT_VPN") ||
-		strings.Contains(out, "VPN CONNECTED") {
-		return fmt.Errorf("possible active VPN")
+	for _, line := range strings.Split(out, "\n") {
+		upper := strings.ToUpper(line)
+
+		// Network requests are not active VPN connections.
+		if strings.Contains(upper, "CALLBACKREQUEST:") &&
+			strings.Contains(upper, "ACTIVEREQUEST: NULL") &&
+			strings.Contains(upper, "NETWORKREQUEST [ LISTEN") {
+			continue
+		}
+
+		if strings.Contains(upper, "TRANSPORT_VPN") ||
+			strings.Contains(upper, "VPN CONNECTED") ||
+			strings.Contains(upper, "TRANSPORTS: VPN") {
+			return fmt.Errorf("possible active VPN")
+		}
 	}
 
 	return nil
 }
+
+var forwardingHeld bool
 
 func automaticReconcile() error {
 	if err := checkNetworkPolicy(); err != nil {
@@ -70,6 +84,15 @@ func automaticReconcile() error {
 		return fmt.Errorf("unsupported uplink")
 	}
 
+	if !forwardingHeld || verifyForwarding() != nil {
+		if err := blockForwarding(); err != nil {
+			return err
+		}
+		if err := acquireForwarding(); err != nil {
+			return err
+		}
+		forwardingHeld = true
+	}
 	for _, iface := range []string{
 		"veth-ubuntu0", u.Interface,
 	} {
@@ -93,7 +116,7 @@ func automaticReconcile() error {
 	}
 
 	fmt.Println("Network change detected:", u.Interface)
-	return reconcileNetwork()
+	return reconcileUplink(u)
 }
 
 func automaticWatch() {
@@ -102,6 +125,14 @@ func automaticWatch() {
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(signals)
+	defer func() {
+		if err := blockForwarding(); err != nil {
+			fmt.Println(err)
+		}
+		if err := releaseForwarding(); err != nil {
+			fmt.Println(err)
+		}
+	}()
 
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
@@ -114,6 +145,10 @@ func automaticWatch() {
 				fmt.Println("CRITICAL: firewall block failed:", err)
 				return
 			}
+			if err := releaseForwarding(); err != nil {
+				fmt.Println(err)
+			}
+			forwardingHeld = false
 		}
 
 		select {

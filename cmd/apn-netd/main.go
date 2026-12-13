@@ -1,10 +1,11 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"strings"
+	"time"
 )
 
 type Uplink struct {
@@ -16,11 +17,10 @@ type Uplink struct {
 
 func detectUplink() (Uplink, error) {
 	var u Uplink
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 
-	out, err := exec.Command(
-		"su", "-c",
-		"/system/bin/ip -4 route get 1.1.1.1",
-	).CombinedOutput()
+	out, err := privilegedCommand(ctx, "/system/bin/ip -4 route get 1.1.1.1").CombinedOutput()
 
 	if err != nil {
 		return u, fmt.Errorf("route detection: %w: %s", err, out)

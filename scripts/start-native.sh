@@ -1,6 +1,7 @@
 #!/system/bin/sh
 set -eu
 umask 077
+export PATH=/system/bin:/system/xbin
 
 BASE=/data/adb/apatch-native
 ROOTFS=/data/adb/boston-seccomp-test/rootfs
@@ -33,59 +34,61 @@ fi
 mkdir "$CG"
 chmod 755 "$CG"
 
+NETPID=
 setup_network() {
     CONT_PID="$1"
-
-    # Clean old veth if leftover
-    ip link del veth-ubuntu0 2>/dev/null || true
-
-    # Create veth pair and move peer into container network namespace
-    ip link add veth-ubuntu0 type veth peer name eth0
-    ip link set eth0 netns "$CONT_PID"
-
-    # Configure host side (10.200.1.1/24)
-    ip addr add 10.200.1.1/24 dev veth-ubuntu0
-    ip link set veth-ubuntu0 up
-
-    # Configure container side (10.200.1.2/24 -> gateway 10.200.1.1)
-    /data/data/com.termux/files/usr/bin/nsenter -t "$CONT_PID" -n -- ip addr add 10.200.1.2/24 dev eth0
-    /data/data/com.termux/files/usr/bin/nsenter -t "$CONT_PID" -n -- ip link set eth0 up
-    /data/data/com.termux/files/usr/bin/nsenter -t "$CONT_PID" -n -- ip route add default via 10.200.1.1
-
-    # Enable IPv4 forwarding
-    echo 1 > /proc/sys/net/ipv4/ip_forward
-
-    # Bypass Android per-app fwmark policy routing for container subnet
-    ip rule del from 10.200.1.0/24 lookup main 2>/dev/null || true
-    ip rule add from 10.200.1.0/24 lookup main pref 9000
-    ip route replace 10.200.1.0/24 dev veth-ubuntu0 table main
-
-    # Ensure active uplink default route exists in main table (for Wi-Fi wlan0 or mobile data)
-    UPLINK=$(ip route get 8.8.8.8 2>/dev/null | awk "{for(i=1;i<=NF;i++) if(\$i==\"dev\") print \$(i+1)}" | head -n 1)
-    GW=$(ip route get 8.8.8.8 2>/dev/null | awk "{for(i=1;i<=NF;i++) if(\$i==\"via\") print \$(i+1)}" | head -n 1)
-    if [ -n "$UPLINK" ]; then
-        if [ -n "$GW" ]; then
-            ip route replace default via "$GW" dev "$UPLINK" table main 2>/dev/null || true
-        else
-            ip route replace default dev "$UPLINK" table main 2>/dev/null || true
-        fi
-    fi
-
-    # NAT Masquerade + Forwarding rules
-    iptables -t nat -C POSTROUTING -s 10.200.1.0/24 -j MASQUERADE 2>/dev/null || \
-        iptables -t nat -A POSTROUTING -s 10.200.1.0/24 -j MASQUERADE
-    iptables -C FORWARD -i veth-ubuntu0 -j ACCEPT 2>/dev/null || \
-        iptables -A FORWARD -i veth-ubuntu0 -j ACCEPT
-    iptables -C FORWARD -o veth-ubuntu0 -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
-        iptables -A FORWARD -o veth-ubuntu0 -m state --state RELATED,ESTABLISHED -j ACCEPT
-
-    echo "APATCH_NATIVE_NETWORK_READY (10.200.1.2 -> $UPLINK)"
+    /system/bin/iptables -w 3 -N APN_FORWARD || return 1
+    /system/bin/iptables -w 3 -A APN_FORWARD -j DROP || return 1
+    /system/bin/iptables -w 3 -t nat -N APN_NAT || return 1
+    /system/bin/iptables -w 3 -I FORWARD 1 -i veth-ubuntu0 -j APN_FORWARD || return 1
+    /system/bin/iptables -w 3 -I FORWARD 1 -o veth-ubuntu0 -j APN_FORWARD || return 1
+    /system/bin/iptables -w 3 -t nat -I POSTROUTING 1 -s 10.200.1.2/32 -j APN_NAT || return 1
+    ip -4 rule add pref 8989 to 10.200.1.2/32 lookup main || return 1
+    ip -4 rule add pref 8992 from 10.200.1.2/32 iif veth-ubuntu0 unreachable || return 1
+    ip link add veth-ubuntu0 type veth peer name eth0 || return 1
+    ip link set eth0 netns "$CONT_PID" || return 1
+    ip addr add 10.200.1.1/24 dev veth-ubuntu0 || return 1
+    ip link set veth-ubuntu0 up || return 1
+    "$TB" nsenter -t "$CONT_PID" -n -- /system/bin/ip addr add 10.200.1.2/24 dev eth0 || return 1
+    "$TB" nsenter -t "$CONT_PID" -n -- /system/bin/ip link set eth0 up || return 1
+    "$TB" nsenter -t "$CONT_PID" -n -- /system/bin/ip route add default via 10.200.1.1 || return 1
+    (
+        child=
+        trap 'if [ -n "$child" ]; then kill -TERM "$child" 2>/dev/null || true; wait "$child" || true; fi; exit 0' TERM INT
+        while true; do
+            "$BASE/bin/apn-netd" auto &
+            child=$!
+            wait "$child" || true
+            child=
+            /system/bin/iptables-restore --noflush --wait=3 <<'RULES'
+*filter
+-F APN_FORWARD
+-A APN_FORWARD -j DROP
+COMMIT
+RULES
+            /system/bin/ndc ipfwd disable apatch-native || true
+            sleep 3
+        done
+    ) >>"$BASE/logs/netd.log" 2>&1 &
+    NETPID=$!
+    echo APATCH_NATIVE_NETWORK_READY
 }
 
 cleanup() {
-    rmdir "$LOCKDIR" 2>/dev/null || true
+    if [ -n "$NETPID" ]; then kill -TERM "$NETPID" 2>/dev/null || true; wait "$NETPID" || true; fi
     ip link del veth-ubuntu0 2>/dev/null || true
-    ip rule del from 10.200.1.0/24 lookup main pref 9000 2>/dev/null || true
+    /system/bin/ndc ipfwd disable apatch-native || true
+    ip -4 rule del pref 8989 to 10.200.1.2/32 lookup main 2>/dev/null || true
+    ip -4 rule del pref 8990 from 10.200.1.2/32 iif veth-ubuntu0 2>/dev/null || true
+    ip -4 rule del pref 8992 from 10.200.1.2/32 iif veth-ubuntu0 unreachable 2>/dev/null || true
+    iptables -w 3 -D FORWARD -i veth-ubuntu0 -j APN_FORWARD 2>/dev/null || true
+    iptables -w 3 -D FORWARD -o veth-ubuntu0 -j APN_FORWARD 2>/dev/null || true
+    iptables -w 3 -t nat -D POSTROUTING -s 10.200.1.2/32 -j APN_NAT 2>/dev/null || true
+    iptables -w 3 -F APN_FORWARD 2>/dev/null || true
+    iptables -w 3 -X APN_FORWARD 2>/dev/null || true
+    iptables -w 3 -t nat -F APN_NAT 2>/dev/null || true
+    iptables -w 3 -t nat -X APN_NAT 2>/dev/null || true
+    rmdir "$LOCKDIR" 2>/dev/null || true
     if [ -d "$CG" ]; then
         find "$CG" -depth -type d -exec rmdir {} \; 2>/dev/null || true
         if [ ! -d "$CG" ]; then
@@ -113,10 +116,9 @@ WORKER=$!
 echo "APATCH_NATIVE_WORKER_PID=$WORKER"
 
 # Wait briefly for child namespace PID to spawn, then attach veth networking
-sleep 2
-SYS_PID=$(pgrep -P "$WORKER" | head -n 1)
-if [ -n "$SYS_PID" ]; then
-    setup_network "$SYS_PID"
+. "$MODDIR/scripts/identity.sh"
+if SYS_PID=$(apn_wait_init); then
+    setup_network "$SYS_PID" || echo APN_NETWORK_SETUP_FAILED
 fi
 
 set +e

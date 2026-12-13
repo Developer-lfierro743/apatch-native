@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os/exec"
 	"regexp"
 	"strings"
 	"time"
@@ -19,9 +18,7 @@ func rootCommand(command string) (string, error) {
 	)
 	defer cancel()
 
-	out, err := exec.CommandContext(
-		ctx, "su", "-c", command,
-	).CombinedOutput()
+	out, err := privilegedCommand(ctx, command).CombinedOutput()
 
 	if err != nil {
 		return string(out), fmt.Errorf(

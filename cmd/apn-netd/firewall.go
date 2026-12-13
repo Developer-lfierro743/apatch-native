@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os/exec"
 	"regexp"
 	"strings"
 	"time"
@@ -47,7 +46,7 @@ func restoreFirewall(rules string, test bool) error {
 		command += " --test"
 	}
 
-	cmd := exec.CommandContext(ctx, "su", "-c", command)
+	cmd := privilegedCommand(ctx, command)
 	cmd.Stdin = strings.NewReader(rules)
 
 	out, err := cmd.CombinedOutput()

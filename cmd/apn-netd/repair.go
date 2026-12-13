@@ -42,6 +42,10 @@ func repairRoute(u Uplink) error {
 		oldTable = fields[6]
 	}
 
+	if oldTable == "" {
+		_, err := rootCommand(fmt.Sprintf("/system/bin/ip -4 rule add pref 8990 from 10.200.1.2/32 iif veth-ubuntu0 lookup %s", u.Table))
+		return err
+	}
 	if !validTable.MatchString(oldTable) {
 		return fmt.Errorf("missing or invalid existing rule")
 	}

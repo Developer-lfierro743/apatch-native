@@ -48,12 +48,12 @@ while true; do
     if [ -f "$REQUESTS/stop" ]; then
         rm -f "$REQUESTS/stop"
         echo "APATCH_NATIVE_STOP_REQUEST_RECEIVED ($(date))"
-        if [ -d /sys/fs/cgroup/apatch-native ]; then
-            find /sys/fs/cgroup/apatch-native -name cgroup.procs -exec cat {} + 2>/dev/null | xargs -r kill -9 2>/dev/null || true
-            sleep 1
-            find /sys/fs/cgroup/apatch-native -depth -type d -exec rmdir {} \; 2>/dev/null || true
+        . "$MODDIR/scripts/identity.sh"
+        if PID=$(apn_find_init) && apn_verify_init "$PID"; then
+            kill -38 "$PID" || echo APN_SHUTDOWN_SIGNAL_FAILED
+        else
+            echo APN_NO_VERIFIED_INIT
         fi
-        rm -rf "$RUNTIME/start.lock.d"
     fi
 
     sleep 3

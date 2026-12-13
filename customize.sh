@@ -16,6 +16,7 @@ set_perm "$MODPATH/service.sh" 0 0 0700
 set_perm "$MODPATH/scripts/launch.sh" 0 0 0700
 set_perm "$MODPATH/scripts/supervisor.sh" 0 0 0700
 set_perm "$MODPATH/scripts/start-native.sh" 0 0 0700
+set_perm "$MODPATH/scripts/start-native.sh" 0 0 0700
 set_perm "$MODPATH/config/native.conf" 0 0 0600
 
 ui_print "Native launcher installed"
