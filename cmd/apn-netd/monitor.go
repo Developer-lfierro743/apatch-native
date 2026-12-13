@@ -88,6 +88,11 @@ func automaticReconcile() error {
 		}
 	}
 
+	if firewallHealthy(u) && routeHealthy(u) {
+		return nil
+	}
+
+	fmt.Println("Network change detected:", u.Interface)
 	return reconcileNetwork()
 }
 
