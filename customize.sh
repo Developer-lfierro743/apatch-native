@@ -4,7 +4,7 @@ POSTFSDATA=false
 LATESTARTSERVICE=true
 
 ui_print "*******************************"
-ui_print " APatch-Native 0.1.0-dev.1"
+ui_print " APatch-Native 0.1.0-dev.2"
 ui_print " Native Linux for Android"
 ui_print "*******************************"
 
