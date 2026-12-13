@@ -14,6 +14,7 @@ ui_print "*******************************"
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/service.sh" 0 0 0700
 set_perm "$MODPATH/scripts/launch.sh" 0 0 0700
+set_perm "$MODPATH/scripts/supervisor.sh" 0 0 0700
 set_perm "$MODPATH/config/native.conf" 0 0 0600
 
 ui_print "Native launcher installed"

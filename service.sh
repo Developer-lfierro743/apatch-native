@@ -29,3 +29,8 @@ grep -Eq '^Seccomp_filters:[[:space:]]+0$' \
 
 echo APATCH_NATIVE_CLEAN_CONTEXT_OK
 echo APATCH_NATIVE_SERVICE_READY
+
+echo APATCH_NATIVE_SUPERVISOR_STARTING
+
+"$TB" sh "$MODDIR/scripts/supervisor.sh" \
+    </dev/null >/dev/null 2>&1 &
