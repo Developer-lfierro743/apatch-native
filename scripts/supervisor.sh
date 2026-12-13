@@ -37,6 +37,19 @@ date
 
 echo APATCH_NATIVE_SUPERVISOR_READY
 
+REQUESTS="$RUNTIME/requests"
+MODDIR=/data/adb/modules/apatch_native
+
+mkdir -p "$REQUESTS"
+chmod 700 "$REQUESTS"
+
 while true; do
+    if [ -f "$REQUESTS/start" ]; then
+        rm -f "$REQUESTS/start"
+        echo APATCH_NATIVE_START_REQUEST_RECEIVED
+
+        /system/bin/sh "$MODDIR/scripts/start-native.sh" 9>&- &
+    fi
+
     sleep 5
 done
