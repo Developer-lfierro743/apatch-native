@@ -31,6 +31,7 @@ if [ -e "$CG" ]; then
 fi
 
 mkdir "$CG"
+chmod 755 "$CG"
 
 setup_network() {
     CONT_PID="$1"
