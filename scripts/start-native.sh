@@ -49,7 +49,7 @@ date
     exec "$TB" unshare -m -p -u -i -n -C -f \
         /system/bin/sh \
         "$MODDIR/scripts/launch.sh" "$ROOTFS"
-) </dev/null &
+) 8>&- </dev/null &
 
 WORKER=$!
 
