@@ -16,6 +16,7 @@ func usage() {
 	fmt.Println("  apn-cgroup check")
 	fmt.Println("  apn-cgroup check --json")
 	fmt.Println("  apn-cgroup validate")
+	fmt.Println("  apn-cgroup pids-inspect")
 	fmt.Println("  apn-cgroup probe-groups")
 	fmt.Println("  apn-cgroup probe-workload")
 	fmt.Println("  apn-cgroup create")
@@ -138,6 +139,13 @@ func run(args []string) error {
 
 		fmt.Println("APN_GROUP_PROBE_COMPLETE")
 		return nil
+	}
+
+	if args[0] == "pids-inspect" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid PID inspection arguments")
+		}
+		return runPIDInspection()
 	}
 
 	if args[0] == "validate" {
