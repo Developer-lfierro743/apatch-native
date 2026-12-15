@@ -17,12 +17,34 @@ func usage() {
 	fmt.Println("  apn-cgroup check --json")
 	fmt.Println("  apn-cgroup validate")
 	fmt.Println("  apn-cgroup probe-groups")
+	fmt.Println("  apn-cgroup probe-workload")
 	fmt.Println("  apn-cgroup help")
 }
 
 func run(args []string) error {
 	if len(args) == 0 || args[0] == "help" {
 		usage()
+		return nil
+	}
+
+	if args[0] == "_stress-worker" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid worker arguments")
+		}
+
+		return stressWorker()
+	}
+
+	if args[0] == "probe-workload" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid workload arguments")
+		}
+
+		if err := probeGroups(0, true); err != nil {
+			return err
+		}
+
+		fmt.Println("APN_WORKLOAD_PROBE_COMPLETE")
 		return nil
 	}
 
@@ -37,7 +59,7 @@ func run(args []string) error {
 			return fmt.Errorf("invalid probe arguments")
 		}
 
-		if err := probeGroups(failAfter); err != nil {
+		if err := probeGroups(failAfter, false); err != nil {
 			return err
 		}
 

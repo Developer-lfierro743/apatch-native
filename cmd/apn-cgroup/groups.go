@@ -99,7 +99,7 @@ func initializeCPUSet(parent, child string) error {
 	return fmt.Errorf("unsupported CPUSET interface")
 }
 
-func probeGroups(failAfter int) (resultErr error) {
+func probeGroups(failAfter int, workload bool) (resultErr error) {
 	if os.Geteuid() != 0 {
 		return fmt.Errorf("root privileges required")
 	}
@@ -179,6 +179,12 @@ func probeGroups(failAfter int) (resultErr error) {
 			return fmt.Errorf("unexpected group members: %s", path)
 		}
 
+		if workload {
+			if err := configureProbeLimits(h, path); err != nil {
+				return err
+			}
+		}
+
 		fmt.Printf("VERIFIED: %s\n", path)
 
 		if failAfter > 0 && len(created) == failAfter {
@@ -191,6 +197,12 @@ func probeGroups(failAfter int) (resultErr error) {
 	}
 
 	fmt.Println("All temporary resource groups verified")
+
+	if workload {
+		if err := probeWorkload(created); err != nil {
+			return err
+		}
+	}
 
 	return nil
 }
