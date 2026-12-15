@@ -13,6 +13,8 @@ func usage() {
 	fmt.Println("Usage:")
 	fmt.Println("  apn-cgroup discover")
 	fmt.Println("  apn-cgroup discover --json")
+	fmt.Println("  apn-cgroup check")
+	fmt.Println("  apn-cgroup check --json")
 	fmt.Println("  apn-cgroup help")
 }
 
@@ -20,6 +22,10 @@ func run(args []string) error {
 	if len(args) == 0 || args[0] == "help" {
 		usage()
 		return nil
+	}
+
+	if args[0] == "check" {
+		return runCheck(args[1:])
 	}
 
 	if args[0] != "discover" {
