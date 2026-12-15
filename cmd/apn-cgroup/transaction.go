@@ -74,7 +74,7 @@ func verifyGroupAvailability(
 	hierarchies []Hierarchy,
 ) error {
 	for _, h := range hierarchies {
-		path := h.Mount + "/apatch-native"
+		path := h.Mount + "/" + resourceGroupName
 
 		_, err := os.Lstat(path)
 

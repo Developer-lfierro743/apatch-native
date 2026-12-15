@@ -59,7 +59,7 @@ func commitOwnershipState(state ResourceState) error {
 func inspectOwnedGroup(h Hierarchy) (OwnedGroup, error) {
 	group := OwnedGroup{}
 
-	path := filepath.Join(h.Mount, "apatch-native")
+	path := filepath.Join(h.Mount, resourceGroupName)
 
 	device, err := validateFilesystem(path, 1)
 	if err != nil {

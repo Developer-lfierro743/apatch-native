@@ -5,7 +5,7 @@ import "testing"
 func TestOwnershipChanges(t *testing.T) {
 	a := OwnedGroup{
 		Hierarchy:   1,
-		Path:        "/dev/blkio/apatch-native",
+		Path:        "/dev/blkio/" + resourceGroupName,
 		Device:      26,
 		Inode:       100,
 		Controllers: []string{"blkio"},
@@ -13,7 +13,7 @@ func TestOwnershipChanges(t *testing.T) {
 
 	b := OwnedGroup{
 		Hierarchy:   2,
-		Path:        "/dev/cpuctl/apatch-native",
+		Path:        "/dev/cpuctl/" + resourceGroupName,
 		Device:      28,
 		Inode:       200,
 		Controllers: []string{"cpu"},

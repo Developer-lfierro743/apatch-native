@@ -13,9 +13,6 @@ import (
 	"syscall"
 )
 
-const resourceStatePath = resourceRuntimeDir + "/cgroup-state.json"
-const resourceProbeStatePath = resourceRuntimeDir + "/cgroup-state.probe.json"
-
 const resourceStateSchema = 1
 const maxResourceStateSize = 64 * 1024
 
@@ -112,7 +109,7 @@ func validateResourceState(state ResourceState) error {
 
 		if !filepath.IsAbs(group.Path) ||
 			filepath.Clean(group.Path) != group.Path ||
-			filepath.Base(group.Path) != "apatch-native" {
+			filepath.Base(group.Path) != resourceGroupName {
 			return fmt.Errorf("invalid resource group path")
 		}
 

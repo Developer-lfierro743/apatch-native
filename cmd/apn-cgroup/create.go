@@ -76,7 +76,7 @@ func createPersistentGroups() (resultErr error) {
 	}
 
 	for _, h := range hierarchies {
-		path := filepath.Join(h.Mount, "apatch-native")
+		path := filepath.Join(h.Mount, resourceGroupName)
 
 		// mkdir must fail if the group already exists.
 		if err := os.Mkdir(path, 0755); err != nil {
