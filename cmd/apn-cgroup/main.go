@@ -35,6 +35,19 @@ func run(args []string) error {
 		return stressWorker()
 	}
 
+	if args[0] == "probe-state" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid state probe arguments")
+		}
+
+		if err := probeResourceState(); err != nil {
+			return err
+		}
+
+		fmt.Println("APN_STATE_PROBE_COMPLETE")
+		return nil
+	}
+
 	if args[0] == "probe-lock" {
 		if len(args) != 1 {
 			return fmt.Errorf("invalid lock probe arguments")
