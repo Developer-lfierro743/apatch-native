@@ -12,6 +12,10 @@ func stressWorker() error {
 		return fmt.Errorf("root privileges required")
 	}
 
+	if os.Getenv("APN_TEST_WORKER_FAILURE") == "1" {
+		return fmt.Errorf("controlled stress worker failure")
+	}
+
 	runtime.GOMAXPROCS(1)
 
 	const size = 32 * 1024 * 1024

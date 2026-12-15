@@ -172,6 +172,8 @@ exec "$worker" _stress-worker
 
 	cmd.Env = []string{
 		"PATH=/system/bin:/system/xbin",
+		"APN_TEST_WORKER_FAILURE=" +
+			os.Getenv("APN_TEST_WORKER_FAILURE"),
 	}
 
 	cmd.Stdout = os.Stdout
