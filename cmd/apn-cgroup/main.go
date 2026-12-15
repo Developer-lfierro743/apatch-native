@@ -35,6 +35,14 @@ func run(args []string) error {
 		return stressWorker()
 	}
 
+	if args[0] == "probe-lock" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid lock probe arguments")
+		}
+
+		return probeResourceLock()
+	}
+
 	if args[0] == "probe-workload" {
 		if len(args) != 1 {
 			return fmt.Errorf("invalid workload arguments")
