@@ -43,6 +43,16 @@ func commitOwnershipState(state ResourceState) error {
 		return err
 	}
 
+	var prior *ResourceState
+
+	if from != "" {
+		prior = &previous
+	}
+
+	if err := validateOwnershipChange(prior, state); err != nil {
+		return err
+	}
+
 	return saveResourceState(resourceStatePath, state)
 }
 
