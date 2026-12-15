@@ -27,11 +27,17 @@ func run(args []string) error {
 	}
 
 	if args[0] == "probe-groups" {
-		if len(args) != 1 {
+		failAfter := 0
+
+		switch {
+		case len(args) == 1:
+		case len(args) == 2 && args[1] == "--test-rollback":
+			failAfter = 3
+		default:
 			return fmt.Errorf("invalid probe arguments")
 		}
 
-		if err := probeGroups(); err != nil {
+		if err := probeGroups(failAfter); err != nil {
 			return err
 		}
 
