@@ -12,6 +12,27 @@ SH=/system/bin/sh
 mkdir -p "$STATE/logs" "$STATE/runtime/requests"
 chmod 700 "$STATE" "$STATE/logs" "$STATE/runtime" "$STATE/runtime/requests"
 
+mkdir -p "$STATE/config"
+chmod 700 "$STATE/config"
+# Initialize missing configuration without replacing existing settings.
+for name in native devices storage ports; do
+    CONF="$STATE/config/$name.conf"
+
+    if [ -L "$CONF" ]; then
+        echo "APN_CONFIG_SYMLINK_REJECTED: $name" >&2
+        exit 1
+    fi
+
+    if [ ! -e "$CONF" ]; then
+        cp "$MODDIR/config/$name.conf" "$CONF"
+    fi
+
+    [ -f "$CONF" ] || exit 1
+
+    chown 0:0 "$CONF"
+    chmod 600 "$CONF"
+done
+
 exec >>"$STATE/logs/service.log" 2>&1
 
 echo "=== APATCH-NATIVE SERVICE ==="
@@ -25,7 +46,7 @@ grep -Eq "^Seccomp_filters:[[:space:]]+0$" /proc/$$/status || {
 }
 
 # Clear any stale lock dirs from an unclean shutdown/reboot
-rm -rf "$STATE/runtime/supervisor.lock.d" "$STATE/runtime/start.lock.d" "$STATE/runtime/supervisor.pid"
+rm -rf "$STATE/runtime/supervisor.lock.d" "$STATE/runtime/start.lock.d" "$STATE/runtime/supervisor.pid" "$STATE/runtime/portd.pid"
 
 echo APATCH_NATIVE_CLEAN_CONTEXT_OK
 echo APATCH_NATIVE_SUPERVISOR_STARTING

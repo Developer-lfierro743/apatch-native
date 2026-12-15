@@ -4,7 +4,7 @@ umask 077
 export PATH=/system/bin:/system/xbin
 
 BASE=/data/adb/apatch-native
-ROOTFS=/data/adb/boston-seccomp-test/rootfs
+
 MODDIR=/data/adb/modules/apatch_native
 CG=/sys/fs/cgroup/apatch-native
 TB=/system/bin/toybox
@@ -16,6 +16,10 @@ test "$("$TB" id -u)" = 0
 test "$(getenforce)" = Enforcing
 grep -Eq "^Seccomp_filters:[[:space:]]+0$" /proc/$$/status
 grep -Eq "^NoNewPrivs:[[:space:]]+0$" /proc/$$/status
+. "$MODDIR/scripts/config.sh"
+apn_load_rootfs || exit 1
+ROOTFS="$APN_ROOTFS"
+
 test -x "$ROOTFS/sbin/init"
 test -x "$MODDIR/scripts/launch.sh"
 
@@ -34,6 +38,7 @@ fi
 mkdir "$CG"
 chmod 755 "$CG"
 
+PORTPID=
 NETPID=
 setup_network() {
     CONT_PID="$1"
@@ -56,7 +61,7 @@ setup_network() {
         child=
         trap 'if [ -n "$child" ]; then kill -TERM "$child" 2>/dev/null || true; wait "$child" || true; fi; exit 0' TERM INT
         while true; do
-            "$BASE/bin/apn-netd" auto &
+            "$MODDIR/bin/apn-netd" auto &
             child=$!
             wait "$child" || true
             child=
@@ -74,7 +79,25 @@ RULES
     echo APATCH_NATIVE_NETWORK_READY
 }
 
+start_ports() {
+    (
+        child=
+        trap 'if [ -n "$child" ]; then kill -TERM "$child" 2>/dev/null || true; wait "$child" || true; fi; rm -f "$BASE/runtime/portd.pid"; exit 0' TERM INT
+        while true; do
+            "$MODDIR/bin/apn-portd" "$BASE/config/ports.conf" &
+            child=$!
+            echo "$child" > "$BASE/runtime/portd.pid"
+            wait "$child" || true
+            child=
+            rm -f "$BASE/runtime/portd.pid"
+            sleep 5
+        done
+    ) >>"$BASE/logs/portd.log" 2>&1 &
+    PORTPID=$!
+}
+
 cleanup() {
+    if [ -n "$PORTPID" ]; then kill -TERM "$PORTPID" 2>/dev/null || true; wait "$PORTPID" || true; fi
     if [ -n "$NETPID" ]; then kill -TERM "$NETPID" 2>/dev/null || true; wait "$NETPID" || true; fi
     ip link del veth-ubuntu0 2>/dev/null || true
     /system/bin/ndc ipfwd disable apatch-native || true
@@ -118,7 +141,11 @@ echo "APATCH_NATIVE_WORKER_PID=$WORKER"
 # Wait briefly for child namespace PID to spawn, then attach veth networking
 . "$MODDIR/scripts/identity.sh"
 if SYS_PID=$(apn_wait_init); then
-    setup_network "$SYS_PID" || echo APN_NETWORK_SETUP_FAILED
+    if setup_network "$SYS_PID"; then
+        start_ports
+    else
+        echo APN_NETWORK_SETUP_FAILED
+    fi
 fi
 
 set +e

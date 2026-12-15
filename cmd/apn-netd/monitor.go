@@ -115,8 +115,17 @@ func automaticReconcile() error {
 		return nil
 	}
 
-	fmt.Println("Network change detected:", u.Interface)
-	return reconcileUplink(u)
+	started := time.Now()
+	fmt.Println(started.Format(time.RFC3339Nano),
+		"Network change detected:", u.Interface)
+
+	err = reconcileUplink(u)
+
+	fmt.Println(time.Now().Format(time.RFC3339Nano),
+		"Reconciliation duration:", time.Since(started),
+		"error:", err)
+
+	return err
 }
 
 func automaticWatch() {
@@ -133,6 +142,12 @@ func automaticWatch() {
 			fmt.Println(err)
 		}
 	}()
+
+	events := make(chan struct{}, 1)
+	done := make(chan struct{})
+	defer close(done)
+
+	go watchNetworkEvents(events, done)
 
 	ticker := time.NewTicker(5 * time.Second)
 	defer ticker.Stop()
@@ -158,6 +173,8 @@ func automaticWatch() {
 			}
 			fmt.Println("APN monitor stopped")
 			return
+		case <-events:
+			time.Sleep(150 * time.Millisecond)
 		case <-ticker.C:
 		}
 	}

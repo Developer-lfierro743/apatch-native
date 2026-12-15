@@ -48,35 +48,67 @@ func start() error {
 		return err
 	}
 
+	banner("Container Lifecycle")
+	heading("STARTING UBUNTU")
+
+	p := newProgress(5)
+	defer p.clear()
+
 	switch current {
 	case "ACTIVE":
-		fmt.Println("Ubuntu already active.")
+		p.complete("Ubuntu already active")
+
 	case "STOPPED":
-		fmt.Println("Starting native Ubuntu...")
 		if err := run("su", "-c",
 			"touch "+state+"/runtime/requests/start"); err != nil {
 			return err
 		}
+
+		p.complete("Startup request submitted")
+
 	default:
 		return fmt.Errorf(
 			"unsafe startup state: %s", current)
 	}
 
-	fmt.Println("Waiting for SSH readiness...")
-
-	deadline := time.Now().Add(90 * time.Second)
-
-	for time.Now().Before(deadline) {
-		if sshReady() {
-			fmt.Println("Ubuntu SSH is ready.")
-			fmt.Println("Use: apn login")
-			return nil
-		}
-		time.Sleep(2 * time.Second)
+	if err := p.wait(
+		"Container cgroup populated",
+		60*time.Second,
+		containerActive,
+	); err != nil {
+		return err
 	}
 
-	return fmt.Errorf(
-		"SSH readiness timed out; check apn status and apn logs")
+	if err := p.wait(
+		"Container networking present",
+		30*time.Second,
+		containerNetworkReady,
+	); err != nil {
+		return err
+	}
+
+	if err := p.wait(
+		"systemd PID 1 detected",
+		60*time.Second,
+		containerInitReady,
+	); err != nil {
+		return err
+	}
+
+	if err := p.wait(
+		"SSH service ready",
+		90*time.Second,
+		sshReady,
+	); err != nil {
+		return err
+	}
+
+	p.finish("Ubuntu is ready")
+
+	fmt.Println(paint(dim,
+		"  Connect using: apn login"))
+
+	return nil
 }
 
 func login() error {
@@ -89,6 +121,11 @@ func login() error {
 			"Ubuntu is not active; use apn start")
 	}
 
+	target, err := configuredSSHTarget()
+	if err != nil {
+		return err
+	}
+
 	return run("ssh", "-4", "-p", "22",
-		"developer-lfierro743@10.200.1.2")
+		target)
 }

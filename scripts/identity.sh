@@ -1,9 +1,10 @@
 #!/system/bin/sh
 
 APN_CGROUP=/sys/fs/cgroup/apatch-native
-APN_ROOTFS=/data/adb/boston-seccomp-test/rootfs
+. /data/adb/modules/apatch_native/scripts/config.sh
 
 apn_verify_init() {
+    apn_load_rootfs || return 1
     local pid="$1"
 
     case "$pid" in

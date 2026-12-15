@@ -7,3 +7,22 @@
 rootfs/
 build/
 dist/
+
+# Compiled executables
+/bin/
+
+# Temporary development backups
+*.bak
+*.pre-*
+*.tmp
+*.old
+
+# Local configuration and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Generated releases
+/build/
+/dist/
