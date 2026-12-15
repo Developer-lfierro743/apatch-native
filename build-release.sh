@@ -11,7 +11,30 @@ DIST="$ROOT/dist"
 NAME="APatch-Native-$VERSION-arm64.zip"
 
 test -n "$VERSION"
-test "$(uname -m)" = aarch64
+export GOOS=android
+export GOARCH=arm64
+export CGO_ENABLED=1
+
+BUILD_MODE="${APN_BUILD_MODE:-native}"
+
+case "$BUILD_MODE" in
+    native)
+        test "$(uname -m)" = aarch64
+        ;;
+    cross)
+        : "${CC:?Android NDK C compiler required}"
+        : "${CXX:?Android NDK C++ compiler required}"
+        command -v "$CC" >/dev/null
+        command -v "$CXX" >/dev/null
+        ;;
+    *)
+        echo "Unsupported build mode: $BUILD_MODE" >&2
+        exit 1
+        ;;
+esac
+
+echo "Build mode: $BUILD_MODE"
+echo "Target: $GOOS/$GOARCH"
 
 mkdir -p "$STAGE/bin" "$STAGE/scripts"
 mkdir -p "$STAGE/config" "$DIST"
@@ -52,7 +75,32 @@ chmod 644 "$STAGE/module.prop" "$STAGE/skip_mount"
 echo "=== Binary verification ==="
 
 file "$STAGE/bin/"*
-"$STAGE/bin/apn" version
+for binary in "$STAGE/bin/"*; do
+    echo "Checking $(basename "$binary")"
+
+    FILE_INFO=$(file "$binary")
+    ELF_INFO=$(readelf -lW "$binary")
+
+    if ! grep -Fq "ARM aarch64" <<< "$FILE_INFO"; then
+        echo "ERROR: Incorrect binary architecture" >&2
+        echo "$FILE_INFO" >&2
+        exit 1
+    fi
+
+    if ! grep -Fq "/system/bin/linker64" <<< "$ELF_INFO"; then
+        echo "ERROR: Incorrect Android interpreter" >&2
+        echo "$ELF_INFO" >&2
+        exit 1
+    fi
+
+    echo "PASS: $(basename "$binary")"
+done
+
+if [ "$BUILD_MODE" = native ]; then
+    "$STAGE/bin/apn" version
+else
+    echo "Runtime execution deferred to Android device testing"
+fi
 
 echo "=== Creating module ZIP ==="
 
