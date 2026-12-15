@@ -25,7 +25,13 @@ apn_verify_bootstrap() {
     local child="$2"
     local worker_start="$3"
     local child_start="$4"
+    local group="${5:-apatch-native}"
     local ns parent actual expected
+
+    case "$group" in
+        apatch-native|apn-bootstrap-test) ;;
+        *) return 1 ;;
+    esac
 
     case "$worker" in
         ''|*[!0-9]*) return 1 ;;
@@ -94,10 +100,10 @@ apn_verify_bootstrap() {
         [ "$actual" != "$expected" ] || return 1
     done
 
-    grep -qx '0::/apatch-native' \
+    grep -Fxq "0::/$group" \
         "/proc/$worker/cgroup" || return 1
 
-    grep -qx '0::/apatch-native' \
+    grep -Fxq "0::/$group/init.scope" \
         "/proc/$child/cgroup" || return 1
 
     [ "$(apn_process_starttime "$worker")" = \
