@@ -22,6 +22,10 @@ func usage() {
 	fmt.Println("  apn-cgroup verify")
 	fmt.Println("  apn-cgroup remove")
 	fmt.Println("  apn-cgroup inspect")
+	if resourceBuildMode == "experimental" {
+		fmt.Println("  apn-cgroup fault-cleanup")
+	}
+
 	fmt.Println("  apn-cgroup help")
 }
 
@@ -37,6 +41,18 @@ func run(args []string) error {
 		}
 
 		return stressWorker()
+	}
+
+	if args[0] == "fault-cleanup" {
+		if resourceBuildMode != "experimental" {
+			return fmt.Errorf("experimental cleanup unavailable")
+		}
+
+		if len(args) != 1 {
+			return fmt.Errorf("invalid experimental cleanup arguments")
+		}
+
+		return runExperimentalCleanup()
 	}
 
 	if args[0] == "inspect" {
