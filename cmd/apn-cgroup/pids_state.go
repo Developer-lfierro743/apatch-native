@@ -39,7 +39,7 @@ func validatePIDActivationState(
 	}
 
 	switch state.Phase {
-	case "pending", "active":
+	case "pending", "active", "uncertain":
 		if state.PreviouslyEnabled {
 			return fmt.Errorf(
 				"inconsistent APN activation origin",
@@ -81,7 +81,7 @@ func validatePIDStateTransition(
 	}
 
 	if previous.Phase != "pending" ||
-		next.Phase != "active" {
+		(next.Phase != "active" && next.Phase != "uncertain") {
 		return fmt.Errorf(
 			"invalid PID state transition: %s -> %s",
 			previous.Phase, next.Phase,

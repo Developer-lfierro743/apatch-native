@@ -47,7 +47,7 @@ func planPIDRecovery(
 
 		return PIDRecoveryRetry, nil
 
-	case "active", "external":
+	case "active", "external", "uncertain":
 		if !delegation.HostEnabled {
 			return "", fmt.Errorf(
 				"recorded PID delegation no longer active",
