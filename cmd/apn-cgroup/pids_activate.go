@@ -75,63 +75,81 @@ func activatePIDDelegation(authorized bool) error {
 		return err
 	}
 
-	action, err := planPIDActivation(d, authorized)
-	if err != nil {
-		return err
-	}
-
 	previous, err := loadPIDState()
 
 	switch {
 	case err == nil:
-		if !samePIDHierarchy(previous, state) {
-			return fmt.Errorf(
-				"stale or changed PID hierarchy identity",
-			)
+		recovery, err := planPIDRecovery(
+			previous, state, d, authorized,
+		)
+		if err != nil {
+			return err
 		}
 
-		if previous.Phase == "pending" {
-			return fmt.Errorf(
-				"interrupted PID activation requires recovery",
-			)
-		}
+		switch recovery {
+		case PIDRecoveryReuse:
+			fmt.Println("APN_PID_DELEGATION_ALREADY_ACTIVE")
+			return nil
 
-		if !d.Available || !d.HostEnabled {
-			return fmt.Errorf(
-				"recorded PID delegation no longer active",
-			)
-		}
+		case PIDRecoveryUncertain:
+			previous.Phase = "uncertain"
 
-		fmt.Println("APN_PID_DELEGATION_ALREADY_ACTIVE")
-		return nil
+			if err := savePIDState(previous); err != nil {
+				return err
+			}
+
+			fmt.Println("APN_PID_ACTIVATION_ORIGIN_UNCERTAIN")
+			return nil
+
+		case PIDRecoveryRetry:
+			state = previous
+			fmt.Println("APN_PID_ACTIVATION_RETRY")
+
+		case PIDRecoveryStale:
+			if err := reconcileStalePIDState(
+				previous, state, authorized,
+			); err != nil {
+				return err
+			}
+
+			fmt.Println("APN_PID_RECONCILIATION_COMPLETE")
+			fmt.Println("Run authorized activation again to evaluate the current boot.")
+			return nil
+
+		default:
+			return fmt.Errorf("unsupported PID recovery action")
+		}
 
 	case errors.Is(err, os.ErrNotExist):
-		// New activation transaction.
+		action, err := planPIDActivation(d, authorized)
+		if err != nil {
+			return err
+		}
+
+		if action == PIDActivationReuse {
+			state.Phase = "external"
+
+			if err := savePIDState(state); err != nil {
+				return err
+			}
+
+			fmt.Println("APN_EXTERNAL_PID_DELEGATION_REUSED")
+			return nil
+		}
+
+		state.Phase = "pending"
+
+		if err := savePIDState(state); err != nil {
+			return err
+		}
+
+		fmt.Println("APN_PID_ACTIVATION_PENDING")
 
 	default:
 		return fmt.Errorf(
 			"existing PID manifest rejected: %w", err,
 		)
 	}
-
-	if action == PIDActivationReuse {
-		state.Phase = "external"
-
-		if err := savePIDState(state); err != nil {
-			return err
-		}
-
-		fmt.Println("APN_EXTERNAL_PID_DELEGATION_REUSED")
-		return nil
-	}
-
-	state.Phase = "pending"
-
-	if err := savePIDState(state); err != nil {
-		return err
-	}
-
-	fmt.Println("APN_PID_ACTIVATION_PENDING")
 
 	before, current, err := snapshotPIDActivation()
 	if err != nil {
