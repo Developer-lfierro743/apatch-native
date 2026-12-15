@@ -17,6 +17,9 @@ func usage() {
 	fmt.Println("  apn-cgroup check --json")
 	fmt.Println("  apn-cgroup validate")
 	fmt.Println("  apn-cgroup pids-inspect")
+	if resourceBuildMode == "production" {
+		fmt.Println("  apn-cgroup pids-activate --authorize-host")
+	}
 	fmt.Println("  apn-cgroup probe-groups")
 	fmt.Println("  apn-cgroup probe-workload")
 	fmt.Println("  apn-cgroup create")
@@ -25,6 +28,7 @@ func usage() {
 	fmt.Println("  apn-cgroup inspect")
 	if resourceBuildMode == "experimental" {
 		fmt.Println("  apn-cgroup fault-cleanup")
+		fmt.Println("  apn-cgroup pids-probe")
 	}
 
 	fmt.Println("  apn-cgroup help")
@@ -139,6 +143,35 @@ func run(args []string) error {
 
 		fmt.Println("APN_GROUP_PROBE_COMPLETE")
 		return nil
+	}
+
+	if args[0] == "pids-probe" {
+		if resourceBuildMode != "experimental" {
+			return fmt.Errorf("experimental PID probe unavailable")
+		}
+
+		if len(args) != 1 {
+			return fmt.Errorf("invalid PID probe arguments")
+		}
+
+		if err := probePIDPersistence(); err != nil {
+			return err
+		}
+
+		fmt.Println("APN_PID_PERSISTENCE_PROBE_COMPLETE")
+		return nil
+	}
+
+	if args[0] == "pids-activate" {
+		if resourceBuildMode != "production" {
+			return fmt.Errorf("host PID activation requires production build")
+		}
+
+		if len(args) != 2 || args[1] != "--authorize-host" {
+			return fmt.Errorf("explicit --authorize-host required")
+		}
+
+		return activatePIDDelegation(true)
 	}
 
 	if args[0] == "pids-inspect" {
