@@ -15,6 +15,8 @@ func usage() {
 	fmt.Println("  apn-cgroup discover --json")
 	fmt.Println("  apn-cgroup check")
 	fmt.Println("  apn-cgroup check --json")
+	fmt.Println("  apn-cgroup validate")
+	fmt.Println("  apn-cgroup probe-groups")
 	fmt.Println("  apn-cgroup help")
 }
 
@@ -22,6 +24,23 @@ func run(args []string) error {
 	if len(args) == 0 || args[0] == "help" {
 		usage()
 		return nil
+	}
+
+	if args[0] == "probe-groups" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid probe arguments")
+		}
+
+		if err := probeGroups(); err != nil {
+			return err
+		}
+
+		fmt.Println("APN_GROUP_PROBE_COMPLETE")
+		return nil
+	}
+
+	if args[0] == "validate" {
+		return runValidate(args[1:])
 	}
 
 	if args[0] == "check" {
