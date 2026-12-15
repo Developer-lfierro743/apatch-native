@@ -71,12 +71,20 @@ func createPersistentGroups() (resultErr error) {
 
 	fmt.Println("OWNERSHIP TRANSACTION STARTED")
 
+	if err := transactionFault("create-after-initial-manifest"); err != nil {
+		return err
+	}
+
 	for _, h := range hierarchies {
 		path := filepath.Join(h.Mount, "apatch-native")
 
 		// mkdir must fail if the group already exists.
 		if err := os.Mkdir(path, 0755); err != nil {
 			return fmt.Errorf("create %s: %w", path, err)
+		}
+
+		if err := transactionFault("create-before-group-record"); err != nil {
+			return err
 		}
 
 		group, err := inspectOwnedGroup(h)
@@ -95,6 +103,10 @@ func createPersistentGroups() (resultErr error) {
 			"OWNED: %s device=%d inode=%d\n",
 			group.Path, group.Device, group.Inode,
 		)
+
+		if err := transactionFault("create-after-group-record"); err != nil {
+			return err
+		}
 
 		if hasController(h, "cpuset") {
 			if err := initializeCPUSet(

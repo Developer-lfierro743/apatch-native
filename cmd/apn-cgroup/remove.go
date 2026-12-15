@@ -108,6 +108,10 @@ func removePersistentGroups() (resultErr error) {
 
 	fmt.Println("REMOVAL TRANSACTION STARTED")
 
+	if err := transactionFault("remove-after-phase-change"); err != nil {
+		return err
+	}
+
 	// Remove in reverse creation order.
 	for len(state.Groups) > 0 {
 		i := len(state.Groups) - 1
@@ -135,6 +139,10 @@ func removePersistentGroups() (resultErr error) {
 			)
 		}
 
+		if err := transactionFault("remove-before-group-record"); err != nil {
+			return err
+		}
+
 		state.Groups = state.Groups[:i]
 
 		if err := commitOwnershipState(state); err != nil {
@@ -142,6 +150,10 @@ func removePersistentGroups() (resultErr error) {
 		}
 
 		fmt.Printf("REMOVED: %s\n", group.Path)
+	}
+
+	if err := transactionFault("remove-before-manifest-delete"); err != nil {
+		return err
 	}
 
 	if err := os.Remove(resourceStatePath); err != nil {
