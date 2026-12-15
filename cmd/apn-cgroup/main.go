@@ -1,0 +1,90 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+)
+
+func usage() {
+	fmt.Println("APatch Native Resource Manager")
+	fmt.Println()
+	fmt.Println("Usage:")
+	fmt.Println("  apn-cgroup discover")
+	fmt.Println("  apn-cgroup discover --json")
+	fmt.Println("  apn-cgroup help")
+}
+
+func run(args []string) error {
+	if len(args) == 0 || args[0] == "help" {
+		usage()
+		return nil
+	}
+
+	if args[0] != "discover" {
+		return fmt.Errorf("unknown command: %s", args[0])
+	}
+
+	jsonOutput := false
+
+	switch {
+	case len(args) == 1:
+	case len(args) == 2 && args[1] == "--json":
+		jsonOutput = true
+	default:
+		return fmt.Errorf("invalid discovery arguments")
+	}
+
+	result, err := discover()
+	if err != nil {
+		return err
+	}
+
+	if jsonOutput {
+		encoder := json.NewEncoder(os.Stdout)
+		encoder.SetIndent("", "  ")
+		return encoder.Encode(result)
+	}
+
+	fmt.Println("APatch Native Resource Manager")
+	fmt.Println()
+	fmt.Printf("Backend: %s\n", result.Mode)
+	fmt.Printf("Cgroup v2 mount: %s\n", result.V2Mount)
+	fmt.Printf("Cgroup v2 controllers: %s\n",
+		strings.Join(result.V2Controllers, ", "))
+
+	fmt.Println()
+	fmt.Printf("%-14s %-9s %-9s %s\n",
+		"CONTROLLER", "VERSION", "ENABLED", "MOUNT")
+
+	for _, c := range result.Controllers {
+		version := "unassigned"
+
+		if c.Version != 0 {
+			version = fmt.Sprintf("v%d", c.Version)
+		}
+
+		enabled := "no"
+		if c.Enabled {
+			enabled = "yes"
+		}
+
+		mount := c.Mount
+		if mount == "" {
+			mount = "-"
+		}
+
+		fmt.Printf("%-14s %-9s %-9s %s\n",
+			c.Name, version, enabled, mount)
+	}
+
+	return nil
+}
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "apn-cgroup:", err)
+		os.Exit(1)
+	}
+}
