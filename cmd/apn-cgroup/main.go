@@ -18,6 +18,10 @@ func usage() {
 	fmt.Println("  apn-cgroup validate")
 	fmt.Println("  apn-cgroup probe-groups")
 	fmt.Println("  apn-cgroup probe-workload")
+	fmt.Println("  apn-cgroup create")
+	fmt.Println("  apn-cgroup verify")
+	fmt.Println("  apn-cgroup remove")
+	fmt.Println("  apn-cgroup inspect")
 	fmt.Println("  apn-cgroup help")
 }
 
@@ -33,6 +37,38 @@ func run(args []string) error {
 		}
 
 		return stressWorker()
+	}
+
+	if args[0] == "inspect" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid inspection arguments")
+		}
+
+		return inspectResourceState()
+	}
+
+	if args[0] == "remove" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid removal arguments")
+		}
+
+		return removePersistentGroups()
+	}
+
+	if args[0] == "verify" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid verification arguments")
+		}
+
+		return runOwnershipVerification()
+	}
+
+	if args[0] == "create" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid creation arguments")
+		}
+
+		return createPersistentGroups()
 	}
 
 	if args[0] == "probe-state" {
