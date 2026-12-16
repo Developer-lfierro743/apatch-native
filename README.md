@@ -10,7 +10,7 @@ No CPU emulation. No separate guest kernel.
 
 ## Development status
 
-Current version: 0.1.0-dev.12
+Current version: 0.1.0-dev.13
 
 Experimental software under active development.
 Not yet recommended for production workloads.

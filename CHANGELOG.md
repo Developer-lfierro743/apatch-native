@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.1.0-dev.13 - Hybrid Cgroup and OCI Integration
+
+### Added
+- Native hybrid cgroup resource management helper.
+- Host PID controller inspection and authorized activation.
+- Persistent PID activation state and recovery handling.
+- Verified namespace bootstrap identity.
+- Bounded bootstrap synchronization barrier.
+- Automatic launcher placement in a separate cgroup.
+- Automatic guest PID controller delegation when available.
+- Bootstrap helper packaging and installer validation.
+
+### Improved
+- Startup lock and cleanup ordering.
+- Exact bootstrap command-line verification.
+- Separation of production and experimental builds.
+
+### Verified
+- Native Docker and Podman execution.
+- OCI networking, persistent volumes and port publishing.
+- Docker and Podman PID limit enforcement.
+- Isolated automatic namespace and cgroup integration.
+- Production Go unit tests and Android shell syntax checks.
+
+### Pending
+- Permanent lifecycle runtime validation.
+- Graceful shutdown and abnormal termination recovery.
+- Authorized host PID activation across Android reboots.
+- Full restart and reboot regression testing.
+
 ## 0.1.0-dev.12 - Release Candidate
 
 ### Added

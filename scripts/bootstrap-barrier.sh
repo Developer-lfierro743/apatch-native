@@ -25,8 +25,8 @@ apn_bootstrap_wait() {
     [ ! -e "$dir/ready" ] || return 1
     [ ! -e "$dir/release" ] || return 1
 
-    printf '%s\n' "$token" > "$dir/ready.tmp"
-    mv "$dir/ready.tmp" "$dir/ready"
+    printf '%s\n' "$token" > "$dir/ready.tmp" || return 1
+    mv "$dir/ready.tmp" "$dir/ready" || return 1
 
     echo APN_BOOTSTRAP_BARRIER_READY
 
@@ -44,7 +44,7 @@ apn_bootstrap_wait() {
         fi
 
         attempts=$((attempts + 1))
-        sleep 1
+        sleep 1 || return 1
     done
 
     echo APN_BOOTSTRAP_BARRIER_TIMEOUT >&2

@@ -7,6 +7,20 @@ TB=/system/bin/toybox
 test "$$" = 1
 test -x "$ROOTFS/bin/bash"
 
+# Enter the systemd scope before spawning bootstrap helpers.
+BOOTSTRAP_DIR="$2"
+BOOTSTRAP_TOKEN="$3"
+
+echo 0 > /sys/fs/cgroup/apatch-native/init.scope/cgroup.procs
+
+echo APN_BOOTSTRAP_SCOPE_ENTERED
+
+. /data/adb/modules/apatch_native/scripts/bootstrap-barrier.sh
+
+apn_bootstrap_wait "$BOOTSTRAP_DIR" "$BOOTSTRAP_TOKEN" || exit 1
+
+unset BOOTSTRAP_DIR BOOTSTRAP_TOKEN
+
 # Isolate mount propagation from Android init
 "$TB" mount -o rprivate none /
 "$TB" mount --bind "$ROOTFS" "$ROOTFS"

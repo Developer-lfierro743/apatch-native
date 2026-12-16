@@ -15,6 +15,9 @@ export GOOS=android
 export GOARCH=arm64
 export CGO_ENABLED=1
 
+# Prevent inherited experimental build flags.
+export GOFLAGS=""
+
 BUILD_MODE="${APN_BUILD_MODE:-native}"
 
 case "$BUILD_MODE" in
@@ -41,7 +44,7 @@ mkdir -p "$STAGE/config" "$DIST"
 
 echo "=== Building APatch Native $VERSION ==="
 
-for name in apn apn-netd apn-portd apn-portctl; do
+for name in apn apn-netd apn-portd apn-portctl apn-cgroup; do
     echo "Building $name"
 
     GO111MODULE=off go build \
@@ -59,7 +62,7 @@ cp module.prop customize.sh service.sh \
     uninstall.sh skip_mount "$STAGE/"
 
 for name in config identity launch network ports \
-    start-native storage supervisor veth; do
+    start-native storage supervisor veth bootstrap-host bootstrap-identity bootstrap-barrier; do
     cp "scripts/$name.sh" "$STAGE/scripts/"
 done
 
@@ -122,14 +125,15 @@ files = [
 
 files += [
     f"bin/{name}"
-    for name in ("apn", "apn-netd", "apn-portd", "apn-portctl")
+    for name in ("apn", "apn-netd", "apn-portd", "apn-portctl", "apn-cgroup")
 ]
 
 files += [
     f"scripts/{name}.sh"
     for name in (
         "config", "identity", "launch", "network", "ports",
-        "start-native", "storage", "supervisor", "veth"
+        "start-native", "storage", "supervisor", "veth",
+        "bootstrap-host", "bootstrap-identity", "bootstrap-barrier"
     )
 ]
 

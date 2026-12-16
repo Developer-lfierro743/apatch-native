@@ -28,6 +28,14 @@ apn_verify_bootstrap() {
     local group="${5:-apatch-native}"
     local ns parent actual expected
 
+    case "$worker_start" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+
+    case "$child_start" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+
     case "$group" in
         apatch-native|apn-bootstrap-test) ;;
         *) return 1 ;;

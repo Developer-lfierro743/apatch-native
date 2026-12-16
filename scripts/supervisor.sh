@@ -15,8 +15,6 @@ chmod 700 "$RUNTIME" "$BASE/logs" "$REQUESTS"
 
 exec >>"$BASE/logs/supervisor.log" 2>&1
 
-mkdir "$LOCKDIR" 2>/dev/null || exit 1
-
 grep -Eq "^NoNewPrivs:[[:space:]]+0$" /proc/$$/status
 grep -Eq "^Seccomp:[[:space:]]+0$" /proc/$$/status
 grep -Eq "^Seccomp_filters:[[:space:]]+0$" /proc/$$/status
@@ -28,6 +26,7 @@ cleanup() {
     echo APATCH_NATIVE_SUPERVISOR_STOPPED
 }
 
+mkdir "$LOCKDIR" 2>/dev/null || exit 1
 trap cleanup EXIT
 trap "exit 0" TERM INT
 
