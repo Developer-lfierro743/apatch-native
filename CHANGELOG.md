@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.0-dev.14 - Hybrid Memory Management
+
+### Added
+- Hybrid cgroup memory management commands.
+- `apn-cgroup memory-configure` and `memory-exec` subcommands.
+- Resource configuration with memory and swap limits.
+- Resource boot reconciliation during service startup.
+- Web UI service integration.
+
+### Improved
+- Resource configuration packaged, installed and verified.
+- Boot service reconciles resource state per host boot.
+- Startup scripts apply configured memory limits.
+
+### Pending
+- CPU and process limit enforcement.
+- Memory accounting verification under load.
+- Full restart and reboot regression testing.
+
 ## 0.1.0-dev.13 - Hybrid Cgroup and OCI Integration
 
 ### Added

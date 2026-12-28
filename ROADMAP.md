@@ -14,6 +14,8 @@ Version assignments may change as development progresses.
 - [x] Port Manager V2
 - [x] Redesigned Go CLI
 - [x] Portable runtime configuration
+- [x] Hybrid memory management and resource configuration
+- [x] Web UI service integration
 - [ ] dev.12 production verification
 
 ## dev.13 - Provisioning
@@ -27,26 +29,26 @@ Version assignments may change as development progresses.
 
 ## dev.14 - Resource management
 
-- [ ] Cgroup controller detection
+- [x] Cgroup controller detection
 - [ ] Container memory accounting
 - [ ] CPU resource limits
-- [ ] Memory resource limits
+- [x] Memory resource limits
 - [ ] Process limits
 
 ## dev.15 - OCI compatibility
 
-- [ ] Docker compatibility testing
-- [ ] Podman compatibility testing
+- [x] Docker compatibility testing (verified in dev.13)
+- [x] Podman compatibility testing (verified in dev.13)
 - [ ] Storage driver evaluation
-- [ ] Container networking verification
+- [x] Container networking verification (verified in dev.13)
 
 ## Future development
 
 - [ ] Rootless OCI workloads
 - [ ] Configurable network subnets
 - [ ] UDP port publishing
-- [ ] GPU acceleration
-- [ ] Desktop integration
+- [ ] GPU acceleration (experimental companion stack)
+- [ ] Desktop integration (experimental companion)
 - [ ] Multi-device compatibility
 - [ ] ASL unified runtime integration
 

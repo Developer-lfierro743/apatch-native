@@ -10,7 +10,7 @@ No CPU emulation. No separate guest kernel.
 
 ## Development status
 
-Current version: 0.1.0-dev.13
+Current version: 0.1.0-dev.14
 
 Experimental software under active development.
 Not yet recommended for production workloads.
@@ -29,10 +29,13 @@ Not yet recommended for production workloads.
 - Transactional port configuration
 - Persistent runtime configuration
 - Configurable root filesystem and SSH identity
+- Hybrid cgroup memory management
 - Live resource monitoring
 - JSON output
 - System diagnostics
 - Shell completion
+- Web UI control interface
+- Docker and Podman OCI workload support
 
 ## Architecture
 
@@ -56,7 +59,18 @@ Not yet recommended for production workloads.
 | apn-netd | Network management |
 | apn-portd | TCP port publishing |
 | apn-portctl | Privileged port control |
+| apn-webui | Web-based control interface |
 | Supervisor | Container lifecycle management |
+
+## Companion tools
+
+| Tool | Responsibility |
+|------|----------------|
+| apn-gpu | Turnip Vulkan and Zink OpenGL acceleration |
+| apn-desktop | LXQt desktop session over Termux:X11 |
+
+Companion tools are experimental and developed
+separately from the core runtime.
 
 ## Requirements
 
@@ -103,8 +117,8 @@ but cross-device compatibility is not yet verified.
 ## Current limitations
 
 - Automatic root filesystem provisioning is pending.
-- Container memory accounting is incomplete.
-- Docker and Podman compatibility is not yet verified.
+- CPU and process limits are not yet enforced.
+- OCI workload support is verified on the tested device only.
 - Port publishing currently supports TCP.
 - Internal networking uses a fixed subnet.
 - Root access is required.
