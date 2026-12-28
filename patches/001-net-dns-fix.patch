@@ -1,0 +1,47 @@
+--- a/scripts/start-native.sh
++++ b/scripts/start-native.sh
+@@ -62,10 +62,15 @@
+
+ /system/bin/iptables -w 3 -N APN_FORWARD || return 1
+ FORWARD_CREATED=1
+-    /system/bin/iptables -w 3 -A APN_FORWARD -j DROP || return 1
++    /system/bin/iptables -w 3 -A APN_FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT || true
++    /system/bin/iptables -w 3 -A APN_FORWARD -i veth-ubuntu0 -s 10.200.1.2/32 -j ACCEPT || true
++    /system/bin/iptables -w 3 -A APN_FORWARD -o veth-ubuntu0 -d 10.200.1.2/32 -j ACCEPT || true
++    /system/bin/iptables -w 3 -A APN_FORWARD -j DROP || return 1
+ /system/bin/iptables -w 3 -t nat -N APN_NAT || return 1
+ NAT_CREATED=1
+ /system/bin/iptables -w 3 -I FORWARD 1 -i veth-ubuntu0 -j APN_FORWARD || return 1
+ FORWARD_IN_CREATED=1
+ /system/bin/iptables -w 3 -I FORWARD 1 -o veth-ubuntu0 -j APN_FORWARD || return 1
+ FORWARD_OUT_CREATED=1
+ /system/bin/iptables -w 3 -t nat -I POSTROUTING 1 -s 10.200.1.2/32 -j APN_NAT || return 1
+ POSTROUTING_CREATED=1
+@@ -84,6 +89,14 @@
+ "$TB" nsenter -t "$CONT_PID" -n -- /system/bin/ip addr add 10.200.1.2/24 dev eth0 || return 1
+ "$TB" nsenter -t "$CONT_PID" -n -- /system/bin/ip link set eth0 up || return 1
+ "$TB" nsenter -t "$CONT_PID" -n -- /system/bin/ip route add default via 10.200.1.1 || return 1
++    if [ -n "${ROOTFS:-}" ] && [ -d "$ROOTFS/etc" ]; then
++        "$TB" nsenter -t "$CONT_PID" -m -- /bin/sh -c '
++            systemctl disable --now systemd-resolved 2>/dev/null || true
++            rm -f /etc/resolv.conf
++            printf "nameserver 1.1.1.1\nnameserver 8.8.8.8\n" > /etc/resolv.conf
++            chmod 644 /etc/resolv.conf
++        ' 2>/dev/null || true
++    fi
+ (
+     child=
+     STOP_REQUESTED=0
+@@ -119,9 +132,12 @@
+         child=
+         /system/bin/iptables-restore --noflush --wait=3 <<'RULES'
+*filter
+-F APN_FORWARD
++-A APN_FORWARD -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
++-A APN_FORWARD -i veth-ubuntu0 -s 10.200.1.2/32 -j ACCEPT
++-A APN_FORWARD -o veth-ubuntu0 -d 10.200.1.2/32 -j ACCEPT
+-A APN_FORWARD -j DROP
+COMMIT
+RULES
+         /system/bin/ndc ipfwd disable apatch-native || true
+         sleep 3
