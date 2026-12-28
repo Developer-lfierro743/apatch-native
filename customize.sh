@@ -4,7 +4,7 @@ POSTFSDATA=false
 LATESTARTSERVICE=true
 
 ui_print "********************************"
-ui_print " APatch Native 0.1.0-dev.13"
+ui_print " APatch Native 0.1.0-dev.14"
 ui_print " Native Linux Container Runtime"
 ui_print " Port Manager V2"
 ui_print "********************************"
@@ -31,7 +31,11 @@ for name in bootstrap-host bootstrap-identity bootstrap-barrier; do
         abort "Missing bootstrap helper: $name"
 done
 
+[ -f "$MODPATH/config/resources.conf" ] ||
+    abort "Missing resource configuration"
+
 ui_print "Native runtime installed"
+ui_print "Hybrid memory management installed"
 ui_print "Hybrid cgroup helper installed"
 ui_print "Automatic bootstrap delegation installed"
 ui_print "Port Manager V2 installed"

@@ -15,7 +15,7 @@ chmod 700 "$STATE" "$STATE/logs" "$STATE/runtime" "$STATE/runtime/requests"
 mkdir -p "$STATE/config"
 chmod 700 "$STATE/config"
 # Initialize missing configuration without replacing existing settings.
-for name in native devices storage ports; do
+for name in native devices storage ports resources; do
     CONF="$STATE/config/$name.conf"
 
     if [ -L "$CONF" ]; then
@@ -119,6 +119,12 @@ printf '%s\n' "$CURRENT_BOOT" > "$BOOT_TMP"
 chmod 600 "$BOOT_TMP"
 mv -f "$BOOT_TMP" "$BOOT_FILE"
 
+"$MODDIR/bin/apn-cgroup" reconcile-boot || {
+    echo APN_RESOURCE_BOOT_RECOVERY_FAILED
+    exit 1
+}
+
+echo APN_RESOURCE_BOOT_RECOVERY_COMPLETE
 echo APN_BOOT_IDENTITY_VERIFIED
 
 echo APATCH_NATIVE_CLEAN_CONTEXT_OK
@@ -144,3 +150,19 @@ echo APN_SUPERVISOR_LOCK_OBSERVED
 exec 9>&-
 
 echo APN_BOOT_RECOVERY_LOCK_RELEASED
+# --- apn-webui integration ---
+MODDIR="${0%/*}"
+WEBUI_BIN="$MODDIR/bin/apn-webui"
+WEBUI_LOG="$MODDIR/logs/webui.log"
+WEBUI_PID="$MODDIR/runtime/webui.pid"
+WEBUI_QUEUE="$MODDIR/runtime/apn-actions.queue"
+
+mkdir -p "$MODDIR/logs" "$MODDIR/runtime"
+if [ -x "$WEBUI_BIN" ]; then
+    if [ -f "$WEBUI_PID" ] && kill -0 "$(cat "$WEBUI_PID")" 2>/dev/null; then
+        :
+    else
+        APN_WEBUI_ADDR="127.0.0.1:8787" APN_QUEUE_FILE="$WEBUI_QUEUE" nohup "$WEBUI_BIN" >>"$WEBUI_LOG" 2>&1 &
+        echo $! > "$WEBUI_PID"
+    fi
+fi

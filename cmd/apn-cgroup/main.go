@@ -26,6 +26,13 @@ func usage() {
 	fmt.Println("  apn-cgroup verify")
 	fmt.Println("  apn-cgroup remove")
 	fmt.Println("  apn-cgroup inspect")
+	if resourceBuildMode == "production" {
+		fmt.Println("  apn-cgroup reconcile-boot")
+	}
+
+	fmt.Println("  apn-cgroup memory-configure RAM_BYTES RAM_SWAP_BYTES")
+	fmt.Println("  apn-cgroup memory-exec RAM_BYTES RAM_SWAP_BYTES COMMAND ARGS...")
+
 	if resourceBuildMode == "experimental" {
 		fmt.Println("  apn-cgroup fault-cleanup")
 		fmt.Println("  apn-cgroup pids-probe")
@@ -58,6 +65,27 @@ func run(args []string) error {
 		}
 
 		return runExperimentalCleanup()
+	}
+
+	if args[0] == "memory-configure" {
+		if len(args) != 3 {
+			return fmt.Errorf("invalid memory configuration arguments")
+		}
+		return configureOwnedMemory(args[1], args[2])
+	}
+
+	if args[0] == "memory-exec" {
+		if len(args) < 2 {
+			return fmt.Errorf("missing memory executable")
+		}
+		return execOwnedMemory(args[1:])
+	}
+
+	if args[0] == "reconcile-boot" {
+		if len(args) != 1 {
+			return fmt.Errorf("invalid recovery arguments")
+		}
+		return reconcileResourceBoot()
 	}
 
 	if args[0] == "inspect" {

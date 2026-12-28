@@ -9,6 +9,7 @@ MODDIR=/data/adb/modules/apatch_native
 CG=/sys/fs/cgroup/apatch-native
 LAUNCHER=/sys/fs/cgroup/apatch-native-launcher
 TB=/system/bin/toybox
+RESOURCE_BIN="$MODDIR/bin/apn-cgroup"
 LOCKDIR="$BASE/runtime/start.lock.d"
 
 exec >>"$BASE/logs/ubuntu.log" 2>&1
@@ -21,6 +22,9 @@ grep -Eq "^NoNewPrivs:[[:space:]]+0$" /proc/$$/status
 apn_load_rootfs || exit 1
 ROOTFS="$APN_ROOTFS"
 
+apn_load_resources || exit 1
+test -x "$RESOURCE_BIN"
+
 test -x "$ROOTFS/sbin/init"
 test -x "$MODDIR/scripts/launch.sh"
 
@@ -31,6 +35,7 @@ NET_START=
 WORKER=
 SHUTDOWN_REQUESTED=0
 CG_CREATED=0
+RESOURCE_TRANSACTION_STARTED=0
 LAUNCHER_CREATED=0
 FORWARD_CREATED=0
 NAT_CREATED=0
@@ -39,6 +44,7 @@ FORWARD_OUT_CREATED=0
 POSTROUTING_CREATED=0
 RULE_8989_CREATED=0
 RULE_8992_CREATED=0
+RULE_8991_CREATED=0
 VETH_CREATED=0
 APN_BOOTSTRAP_DIR=
 APN_BOOTSTRAP_TOKEN=
@@ -50,7 +56,7 @@ setup_network() {
 
     ROUTES=$(ip -4 rule show) || return 1
 
-    if printf '%s\n' "$ROUTES" | grep -Eq '^[[:space:]]*(8989|8990|8992):'; then
+    if printf '%s\n' "$ROUTES" | grep -Eq '^[[:space:]]*(8989|8990|8991|8992):'; then
         echo APN_ROUTING_PRIORITY_CONFLICT
         return 1
     fi
@@ -77,6 +83,12 @@ setup_network() {
     ip link set veth-ubuntu0 up || return 1
     "$TB" nsenter -t "$CONT_PID" -n -- /system/bin/ip addr add 10.200.1.2/24 dev eth0 || return 1
     "$TB" nsenter -t "$CONT_PID" -n -- /system/bin/ip link set eth0 up || return 1
+ip link set dev veth-ubuntu0 mtu 1420 || return 1
+"$TB" nsenter -t "$CONT_PID" -n -- /system/bin/ip link set dev eth0 mtu 1420 || return 1
+if ! ip -4 rule show | grep -q "pref 8991 from 10.200.1.2/32 iif veth-ubuntu0 lookup main"; then
+    ip -4 rule add pref 8991 from 10.200.1.2/32 iif veth-ubuntu0 lookup main || return 1
+    RULE_8991_CREATED=1
+fi
     "$TB" nsenter -t "$CONT_PID" -n -- /system/bin/ip route add default via 10.200.1.1 || return 1
     (
         child=
@@ -315,6 +327,9 @@ cleanup() {
     if [ "$RULE_8992_CREATED" = 1 ]; then
         ip -4 rule del pref 8992 from 10.200.1.2/32 iif veth-ubuntu0 unreachable || CLEANUP_FAILED=1
     fi
+if [ "$RULE_8991_CREATED" = 1 ] || ip -4 rule show | grep -q "pref 8991 from 10.200.1.2/32 iif veth-ubuntu0 lookup main"; then
+    ip -4 rule del pref 8991 from 10.200.1.2/32 iif veth-ubuntu0 lookup main || CLEANUP_FAILED=1
+fi
 
     if [ "$VETH_CREATED" = 1 ]; then
         if ip link show veth-ubuntu0 >/dev/null 2>&1; then
@@ -366,6 +381,20 @@ cleanup() {
         fi
     fi
 
+    if [ "$RESOURCE_TRANSACTION_STARTED" = 2 ]; then
+        echo APN_RESOURCE_TRANSACTION_REQUIRES_RECOVERY
+        CLEANUP_FAILED=1
+    fi
+
+    if [ "$RESOURCE_TRANSACTION_STARTED" = 1 ]; then
+        if "$RESOURCE_BIN" remove; then
+            echo APN_HYBRID_RESOURCES_CLEANED
+        else
+            echo APN_HYBRID_RESOURCE_CLEANUP_REQUIRED
+            CLEANUP_FAILED=1
+        fi
+    fi
+
     if [ "$CLEANUP_FAILED" = 1 ]; then
         echo APN_MANUAL_RECOVERY_REQUIRED
         echo APN_START_LOCK_PRESERVED
@@ -413,6 +442,32 @@ if [ -e "$CG" ] || [ -e "$LAUNCHER" ]; then
     exit 1
 fi
 
+if [ "$APN_MEMORY_ENABLED" = 1 ]; then
+    "$RESOURCE_BIN" inspect || exit 1
+
+    if [ -e "$BASE/runtime/cgroup-state.json" ] ||
+       [ -L "$BASE/runtime/cgroup-state.json" ]; then
+        echo APN_EXISTING_RESOURCE_STATE_REJECTED
+        exit 1
+    fi
+
+    if ! "$RESOURCE_BIN" create; then
+        RESOURCE_TRANSACTION_STARTED=2
+        echo APN_RESOURCE_CREATION_FAILED
+        exit 1
+    fi
+
+    RESOURCE_TRANSACTION_STARTED=1
+
+    "$RESOURCE_BIN" memory-configure \
+        "$APN_MEMORY_RAM_BYTES" \
+        "$APN_MEMORY_RAM_SWAP_BYTES" || exit 1
+
+    echo APN_HYBRID_RESOURCES_READY
+fi
+
+apn_shutdown_checkpoint
+
 mkdir "$CG"
 CG_CREATED=1
 chmod 755 "$CG"
@@ -431,6 +486,16 @@ date
 
 (
     echo 0 > "$CG/cgroup.procs"
+
+    if [ "$APN_MEMORY_ENABLED" = 1 ]; then
+        exec "$RESOURCE_BIN" memory-exec \
+            "$APN_MEMORY_RAM_BYTES" \
+            "$APN_MEMORY_RAM_SWAP_BYTES" \
+            "$TB" unshare -m -p -u -i -n -C -f \
+            /system/bin/sh \
+            "$MODDIR/scripts/launch.sh" "$ROOTFS" \
+            "$APN_BOOTSTRAP_DIR" "$APN_BOOTSTRAP_TOKEN"
+    fi
 
     exec "$TB" unshare -m -p -u -i -n -C -f \
         /system/bin/sh \

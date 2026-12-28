@@ -66,7 +66,7 @@ for name in config identity launch network ports \
     cp "scripts/$name.sh" "$STAGE/scripts/"
 done
 
-for name in native devices ports storage; do
+for name in native devices ports storage resources; do
     cp "config/$name.conf" "$STAGE/config/"
 done
 
@@ -139,7 +139,7 @@ files += [
 
 files += [
     f"config/{name}.conf"
-    for name in ("native", "devices", "ports", "storage")
+    for name in ("native", "devices", "ports", "storage", "resources")
 ]
 
 with ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as z:

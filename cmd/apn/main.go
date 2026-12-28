@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	version = "0.1.0-dev.13"
+	version = "0.1.0-dev.14"
 	state   = "/data/adb/apatch-native"
 )
 
